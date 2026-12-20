@@ -47,7 +47,7 @@ async def embed(text: str) -> np.ndarray | None:
     try:
         loop = asyncio.get_event_loop()
         # model.encode is CPU intensive, run in thread
-        vec = await loop.run_in_executor(_executor, model.encode, text, True)
+        vec = await loop.run_in_executor(_executor, lambda: model.encode(text, normalize_embeddings=True))
         return vec.astype("float32")
     except Exception as e:
         logger.error(f"Embedding error: {e}")

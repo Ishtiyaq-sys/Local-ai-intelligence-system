@@ -20,6 +20,7 @@ class RAGStore:
     def __init__(self):
         self._index = None
         self._meta: list[dict] = []
+        self._last_loaded = 0  # mtime of the index file last loaded from disk
         os.makedirs(RAG_INDEX_DIR, exist_ok=True)
 
     def _get_index(self, dim: int = 384):
