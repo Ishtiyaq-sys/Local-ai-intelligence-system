@@ -1,144 +1,143 @@
-# ⚡ Local AI Intelligence System: Alpha-DNA Enterprise Engine
+# Local AI Intelligence System
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![React](https://img.shields.io/badge/React-18.0+-61DAFB.svg)](https://reactjs.org/)
-[![Performance](https://img.shields.io/badge/VRAM-Optimized-green.svg)](https://github.com/ddj069010-sys/local-ai-intelligence-system)
+A self-hosted AI research assistant that runs on local models through Ollama. It chats, researches the web, answers questions from your own documents, and analyses audio, video, images and links, with a React UI on top of a FastAPI backend.
 
-An enterprise-grade, high-fidelity AI research platform designed for autonomous intelligence gathering and complex data synthesis. Built with a focus on **privacy-first local execution**, this project demonstrates advanced capabilities in LLM orchestration, RAG architecture, and multimodal analysis.
+<!-- TODO: if you add a LICENSE file, put the MIT badge back here. -->
+![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688.svg)
+![React](https://img.shields.io/badge/React-18-61DAFB.svg)
+![Ollama](https://img.shields.io/badge/LLMs-Ollama-black.svg)
 
----
+| Chat UI | Modes and models |
+| :---: | :---: |
+| ![Main interface](./assets/screenshots/ui_main.png) | ![Modes and models](./assets/screenshots/Modes%20and%20models.png) |
+| **Deep research in progress** | **Video analysis (backend)** |
+| ![Research thinking](./assets/screenshots/Research%20Thinking.png) | ![Video analysis](./assets/screenshots/Video%20analysis%20Backend%20terminal.png) |
 
-## 📺 Project Showcase & Visuals
-
-### **System Capabilities & UI Flow**
-
-<https://github.com/ddj069010-sys/local-ai-intelligence-system/blob/main/assets/demo/walkthrough.mp4?raw=true>
-
-| Feature | Visual Preview | Engineering Detail |
-| :--- | :--- | :--- |
-| **Main Interface** | ![Main UI](./assets/screenshots/ui_main.png) | High-fidelity React Bento UI with dynamic theme synchronization. |
-| **User Interaction** | ![Screenshot](./assets/screenshots/Screenshot_20260412_195135.png) | Real-time chat dialogue and contextual response generation. |
-| **Research Logic** | ![Thinking UI](./assets/screenshots/Research%20Thinking.png) | Visualizing recursive Chain-of-Thought (CoT) and discovery loops. |
-| **Model Catalog** | ![Modes Menu](./assets/screenshots/Modes%20and%20models.png) | Access point for 20+ specialized intelligence personas. |
-| **Multimodal Terminal** | ![Video Analysis](./assets/screenshots/Video%20analysis%20Backend%20terminal.png) | Backend processing for video transcripts and external links. |
-| **Backend Orchestration**| ![Backend Terminal](./assets/screenshots/Bakcend%20Terminal%20.png) | High-concurrency FastAPI controller and resource management. |
-| **Operational Logs** | ![Execution Logs](./assets/screenshots/Logs%20of%20backend%20when%20running%20model.png) | Detailed execution traces during  research tasks. |
-
-
+Demo video: [assets/demo/walkthrough.mp4](./assets/demo/walkthrough.mp4)
 
 ---
 
-## 🏗️ Technical Architecture
+## Features
 
-This system follows a micro-service inspired architecture to ensure modularity and scalability:
+- **20 task modes**: fast web search, deep research, code assistant, writing, summarizer, translator, fact checker, compare, planner, debug assistant, local knowledge (RAG), URL summarizer, multi-chat and an agent mode, among others.
+- **Smart model routing**: a hybrid router (rules first, LLM fallback) picks the intent, then sends coding questions to `qwen3-coder:30b`, reasoning to `deepseek-r1:32b` and general work to `llama3.1:8b`, falling back to smaller models when free VRAM is too low (checked live with `pynvml`).
+- **Web research**: DuckDuckGo search, fast fetch with Trafilatura, and a Playwright fallback for JavaScript-heavy pages. Optional Exa search with an API key.
+- **Chat with your documents (RAG)**: index PDF, Word and text files; chunks are embedded with `all-MiniLM-L6-v2`, stored in a local FAISS index and reranked with a cross-encoder, and answers cite the file and page. Excel, CSV and PowerPoint files can also be read in chat.
+- **Audio, video and images**: transcribes audio and YouTube or uploaded video with Whisper / Faster-Whisper (via `yt-dlp` and FFmpeg), reads images with LLaVA, and does OCR with EasyOCR.
+- **Voice**: speech-to-text with Whisper and text-to-speech with Edge-TTS.
+- **Document output**: generates Word, PowerPoint and PDF files, with version history and undo.
+- **Answer checking**: a generate → validate → format pipeline uses `phi3:mini` to check drafts, plus a confidence score that triggers a web fallback below 0.5.
+- **Intelligence HQ**: a multi-agent debate (Researcher → Critic → Synthesizer) streamed over SSE, a live canvas, a Docker code sandbox (network disabled) and a screen observer using LLaVA.
+- **Rich output**: Markdown, Mermaid diagrams and code blocks rendered in the UI, with saved chats and memory.
+
+## How it works
 
 ```mermaid
 graph TD
-    User((User)) -->|Query| UI[React Frontend]
-    UI -->|API Request| CTRL[FastAPI Controller]
-    CTRL -->|Intent Analysis| MM[Model Manager]
-    MM -->|Routing| ModeSelector{Mode Selector}
-    
-    ModeSelector -->|Research Mode| RDL[Recursive Discovery Loop]
-    ModeSelector -->|RAG Mode| RAG[Vector Search Hub]
-    
-    RDL -->|Search| Web[DuckDuckGo Scraper]
-    RAG -->|Retrieval| FAISS[Local Vector Store]
-    
-    Web -->|Raw Data| Filter[K-Means Filter]
-    Filter -->|Refined Context| MM
-    FAISS -->|Cited Snippets| MM
-    
-    MM -->|Final Synthesis| UI
+    U((User)) --> UI[React + Vite UI]
+    UI -->|REST / SSE / WebSocket| API[FastAPI backend]
+    API --> R[Hybrid router<br/>intent + mode]
+    R --> MS[Model selector<br/>VRAM-aware]
+    MS --> O[Ollama models]
+    R --> WEB[Web research<br/>DuckDuckGo · Trafilatura · Playwright]
+    R --> RAG[RAG<br/>FAISS + reranker]
+    R --> MM[Media<br/>Whisper · LLaVA · OCR]
+    WEB --> O
+    RAG --> O
+    MM --> O
+    O --> P[Validate with phi3:mini<br/>+ confidence check]
+    P --> UI
 ```
 
----
+## Tech stack
 
-## 🧠 Advanced Engineering & Algorithms
+| Layer | Tools |
+| :--- | :--- |
+| LLMs | Ollama (`gemma3:4b` default, `llama3.1:8b`, `qwen3-coder:30b`, `deepseek-r1:32b`, `phi3:mini`, `llava`), `nomic-embed-text` |
+| Backend | Python, FastAPI, Uvicorn, Pydantic |
+| Retrieval | FAISS, sentence-transformers, cross-encoder reranker, ChromaDB (memory) |
+| Web | DuckDuckGo Search, Trafilatura, BeautifulSoup, Playwright, httpx |
+| Media | Whisper / Faster-Whisper, yt-dlp, FFmpeg, Edge-TTS, EasyOCR |
+| Documents | PyMuPDF, pdfplumber, python-docx, openpyxl, python-pptx, ReportLab |
+| Frontend | React 18, Vite, Tailwind CSS, Mermaid, Monaco Editor, React Markdown |
+| Sandbox | Docker (optional) |
 
-### **1. Recursive Discovery Loop (RDL)**
+## Requirements
 
-A sophisticated multi-hop search algorithm that simulates human research patterns:
+- Linux or macOS
+- Python 3.10+ and Node.js 18+
+- [Ollama](https://ollama.com) running locally
+- FFmpeg (for audio and video)
+- An NVIDIA GPU is recommended for the larger models; the model selector falls back to smaller ones if VRAM runs short
+- Optional: Docker (code sandbox), Playwright browsers (`playwright install chromium`), an `EXA_API_KEY`
 
-- **Director-Judge Logic**: A sequential prompting strategy where a "Director" node plans search vectors and a "Judge" node evaluates factual saturation.
-- **Speculative Retrieval**: Concurrent parallel execution of Web scraping and Local Pool recall, reducing total latency by 40%.
+<!-- TODO: add the GPU and RAM you developed and tested this on. -->
 
-### **2. Algorithmic Precision**
-
-- **K-Means Clustering**: Applied to high-dimensional vector embeddings to group search results and prioritize "signal nodes" over informational noise.
-- **Cosine Similarity Matching**: Used within our **FAISS** index to ensure high-speed, sub-second retrieval of relevant document clusters.
-
-### **3. Strategic Guardrails**
-
-- **Self-Healing Ambiguity Controller**: A logic-gate that detects low-confidence or vague intent, halting execution to request precision parameters.
-- **Context Fencing**: Strict XML-based isolation of passive data to prevent prompt injection and ensure data integrity.
-
-### **4. Hardening Intelligence Pipeline (v2.0)**
-
-The system now features a hardened, multi-stage response architecture to eliminate conversational fluff and ensure deterministic, enterprise-grade output:
-
-- **GPT-Level Structural Protocol**: Enforces a mandatory 3-part response layout:
-  1. **HEADER**: Exactly 5 words describing the current action.
-  2. **CONTENT**: High-fidelity, GPT-style synthesis without preambles.
-  3. **FOOTER**: Exactly one relevant follow-up question in italics.
-- **Multi-Stage Response Pipeline**: A **Generate → Validate → Format** workflow that uses `phi3:mini` as a real-time validator to suppress hallucinations and structural errors.
-- **Semantic Intent Routing**: Intelligent routing that automatically selects the best model tier based on query complexity:
-  - **Coding**: Specialized routing to `Qwen3-Coder (30B)`.
-  - **Reasoning**: Advanced logic delegation to `DeepSeek-R1 (32B)`.
-  - **Research/General**: High-performance throughput via `Llama 3.1 (8B)`.
-- **Neural Confidence Gating**: An integrated scoring layer that evaluates answers and halts execution on low-confidence queries (Threshold: 0.5).
-
-## 🛠️ Comprehensive Technology Stack & AI Models
-
-### **1. AI & LLM Orchestration**
-
-- **LLM Engine**: **Ollama** (Local execution for privacy and speed).
-- **Primary Models**:
-  - **Gemma 2 (2b/9b)**: Core reasoning and synthesis.
-  - **Llama 3 (8b)**: Complex logical instruction following.
-  - **Dolphin 2.9 (8b)**: Uncensored, creative research tasks.
-  - **Phi-3 Mini**: Ultra-fast extraction and simple classification.
-- **Embedding Models**: **BGE-Small-EN-v1.5** & **Snowflake-Arctic** for high-precision semantic search.
-
-### **2. Backend Intelligence (Python Ecosystem)**
-
-- **Framework**: **FastAPI** (Asynchronous, high-performance API).
-- **Vector Database**: **FAISS** (Facebook AI Similarity Search) for local vector sharding.
-- **Speech & Media**:
-  - **OpenAI Whisper**: Local Speech-to-Text (STT).
-  - **Edge-TTS**: Microsoft Azure based Neural Text-to-Speech.
-  - **yt-dlp**: YouTube transcript and metadata extraction.
-- **Data Scavenging**: **Trafilatura**, **BeautifulSoup4**, and **DuckDuckGo API**.
-- **Document Intelligence**: **PyMuPDF**, **python-docx**, **openpyxl**, and **python-pptx**.
-
-### **3. Frontend Experience (Modern Web Tech)**
-
-- **Framework**: **React 18** powered by **Vite**.
-- **Styling**: **Tailwind CSS** with custom **Bento UI** glassmorphism.
-- **Visualization**: **Mermaid.js** (Live diagrams) & **Monaco Editor** (Code syntax highlighting).
-- **Connectivity**: **Axios** with real-time SSE (Server-Sent Events) for streaming AI tokens.
-
-### **4. System & Infrastructure**
-
-- **Environment**: Python 3.10+ / Node.js 18+.
-- **OS Support**: Optimized for **Linux (Ubuntu/Debian)** and **macOS**.
-- **VRAM Management**: Integrated `pynvml` and `psutil` for dynamic memory scavenging.
-
----
-
-### **Quick Setup**
+## Getting started
 
 ```bash
-# Backend
-cd backend && pip install -r requirements.txt && python main.py
+git clone https://github.com/Ishtiyaq-sys/Local-ai-intelligence-system.git
+cd Local-ai-intelligence-system
 
-# Frontend
-cd frontend && npm install && npm run dev
+# Installs backend and frontend dependencies and pulls gemma3:4b, nomic-embed-text and llava
+./setup.sh
+
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
----
+Run the two parts in separate terminals:
 
-## 📜 License
+```bash
+# Terminal 1: backend on http://localhost:8000
+cd backend && source venv/bin/activate && python main.py
 
-Licensed under the **MIT License**. For enterprise scaling inquiries, please contact the lead developer.
+# Terminal 2: frontend on http://localhost:5173
+cd frontend && npm run dev
+```
+
+Open http://localhost:5173. API docs are at http://localhost:8000/docs.
+
+To use the routed models, pull them too, for example `ollama pull llama3.1:8b phi3:mini`. Pull `qwen3-coder:30b` and `deepseek-r1:32b` only if your GPU can hold them.
+
+## Configuration
+
+`backend/.env`:
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `OLLAMA_API_URL` | `http://localhost:11434/api` | Ollama endpoint |
+| `OLLAMA_MODEL` | `gemma3:4b` | Default chat model |
+| `OLLAMA_EMBED_MODEL` | `nomic-embed-text:latest` | Embedding model |
+| `PORT` / `HOST` | `8000` / `0.0.0.0` | Backend address |
+| `ALLOWED_ORIGINS` | `http://localhost:5173,...` | Frontend origins |
+| `EXA_API_KEY` | unset | Optional Exa web search |
+
+`frontend/.env`: `VITE_API_BASE_URL` (default `http://localhost:8000`).
+
+## Project structure
+
+```
+backend/
+  main.py            FastAPI app and routers
+  controller/        API routes (chat, RAG, voice, links, docs, Intelligence HQ)
+  routing/           hybrid intent router and VRAM-aware model selector
+  engine/            modes, research loop, model manager, prompts, validation
+  services/          RAG, scraper, voice, media processing, sandbox, memory
+  orchestrator/      request pipeline and task classifier
+frontend/
+  src/components/    chat, mode selector, RAG panel, canvas, renderers
+  src/pages/         Intelligence HQ, memory, database, workspace
+assets/              screenshots and demo video
+setup.sh             one-step install
+```
+
+## Privacy
+
+All language models run on your machine through Ollama, and documents stay in a local FAISS index. Web search modes do send queries to DuckDuckGo (and Exa, if you set a key).
+
+## License
+
+<!-- TODO: add a LICENSE file (for example MIT) to the repo, or delete this section. -->
+MIT
