@@ -37,3 +37,12 @@ data/
 # Uploads
 uploads/
 temp/
+
+# Runtime data written by the app (chat history, research logs, memory)
+backend/unit_logs/
+unit_logs/
+backend/memory/sessions/
+backend/memory/chats/
+backend/memory_store/
+backend/workspace/*
+!backend/workspace/.gitkeep
