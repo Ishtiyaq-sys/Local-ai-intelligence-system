@@ -10,7 +10,7 @@ RouteMind runs entirely on models you host with [Ollama](https://ollama.com). It
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
 ![Ollama](https://img.shields.io/badge/LLMs-Ollama-000000)
 ![FAISS](https://img.shields.io/badge/Vector%20search-FAISS-0467DF)
-<!-- TODO: add a LICENSE file to the repo, then add a license badge here. -->
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 ---
 
@@ -287,7 +287,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 
 git clone https://github.com/Ishtiyaq-sys/RouteMind.git
 cd RouteMind
-./setup.sh                          # venv, pip and npm installs, pulls gemma3:4b, nomic-embed-text, llava
+./setup.sh                          # venv, pip and npm installs, .env files, pulls gemma3:4b, nomic-embed-text, llava
 ```
 
 ### macOS
@@ -329,10 +329,9 @@ ollama pull qwen3-coder:30b deepseek-r1:32b   # only with ~20 GB+ VRAM
 
 ### Run
 
-```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
+`setup.sh` creates `backend/.env` and `frontend/.env` from the examples if they don't exist yet.
 
+```bash
 # Terminal 1: backend on http://localhost:8000
 cd backend && source venv/bin/activate && python main.py
 
@@ -430,4 +429,6 @@ All language, vision and embedding models run on your own machine, and documents
 
 Built by **Ishtiyaq Ansari** ([Ishtiyaq-sys](https://github.com/Ishtiyaq-sys) on GitHub).
 
-<!-- TODO: add a LICENSE file (for example MIT) and a License section. -->
+## License
+
+Released under the [MIT License](./LICENSE).
